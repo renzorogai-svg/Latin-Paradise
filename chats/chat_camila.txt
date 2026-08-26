@@ -1,34 +1,7 @@
-[2026-08-20 04:54:37] Usuario: hola
-[Inglés: hello]
-[2026-08-20 04:56:12] Camila: quien eres?
-[2026-08-20 04:58:52] Usuario: hello
-[Inglés: Previous]
-[2026-08-20 05:13:24] Usuario: que haces ?
-[Inglés: you do?]
-[2026-08-20 05:13:35] Camila: leo ! y tu ?
-[2026-08-20 05:15:48] Usuario: epa
-[Inglés: EPA]
-[2026-08-20 05:16:02] Usuario: si
-[Inglés: si]
-[2026-08-19 23:17:38] Usuario: probar la hora
-[Inglés: test time]
-[2026-08-19 23:17:47] Camila: ahora si
-[2026-08-19 23:20:02] Usuario: estas ahi ?
-[Inglés: Are you in there?”]
-[2026-08-19 23:20:11] Camila: si
-[2026-08-19 23:29:14] Usuario: hola camila
-[2026-08-19 23:29:32] Camila: como te llamas ?
-[2026-08-19 23:29:32] Camila (EN): What is your name ?
-[2026-08-19 23:29:42] Usuario: pedro infante
-[2026-08-19 23:29:59] Camila: es un bonito nombre
-[2026-08-19 23:29:59] Camila (EN): that is nice name
-[2026-08-19 23:32:18] Usuario: how old are you ?
-[2026-08-19 23:38:02] Usuario: prueba de envio
-[2026-08-19 23:41:46] Usuario: hello
-[2026-08-19 23:42:57] Usuario: prueba de mensaje
-[2026-08-19 23:43:21] Usuario: what is your name ?
-[2026-08-19 23:44:13] Camila: mi nombre es camila y vivo en venezuela
-[2026-08-19 23:44:13] Camila (EN): my name is camila and I live in venezuela
-[2026-08-19 23:44:46] Usuario: how old are you ?
-[2026-08-19 23:45:01] Camila: tengo 21
-[2026-08-19 23:45:01] Camila (EN): I am 21.
+[2026-08-26 16:55:14] Camila: hola ! cual es tu nombre ahora ?
+[2026-08-26 16:57:22] camila: probemos otra vex
+[2026-08-26 16:57:44] camila: Hay alguien ahi ?
+[2026-08-26 16:58:00] Usuario: hello ! yes !
+[2026-08-26 17:16:47] Usuario: Tell me where you live and what you're doing right now.
+[2026-08-26 17:17:34] camila: vivo en venezuela y estoy chateando contigo en este momento
+[2026-08-26 17:20:49] camila: y tu en que ciudad vives ?

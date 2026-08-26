@@ -1,6 +1,6 @@
 <?php
 /*
- *  19/08/2026    desde mi PC
+ *  26/08/2026    desde mi PC
  * 
  */
 date_default_timezone_set('America/Caracas');
@@ -119,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Chat con <?= $nombreSeguro ?> | Latin Paradise</title>
+	<title>Chat con <?= $nombreSeguro ?></title>
 	<style>
 		:root {
 			--tinta: #111b21;
@@ -130,32 +130,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			--verde: #25d366;
 			--verde-oscuro: #128c7e;
 			--blanco: #ffffff;
-			--blanco-suave: #f5f6f6;
 			--linea: #d1d7db;
 		}
-
 		* { box-sizing: border-box; }
-
 		body {
-			min-height: 100vh;
 			margin: 0;
-			color: var(--tinta);
-			background: var(--fondo);
 			font-family: 'Segoe UI', Tahoma, sans-serif;
+			background: var(--fondo);
+			color: var(--tinta);
 		}
-
-		.marca {
-			padding: 18px 24px 12px;
-			color: var(--blanco);
-			background: var(--header-chat);
-			font-size: 0.72rem;
-			font-weight: 700;
-			letter-spacing: 0.18em;
-			text-transform: uppercase;
-		}
-
 		.chat {
-			width: min(820px, calc(100% - 32px));
+			display: flex;
+			flex-direction: column;
+			max-width: 820px;
+			height: min(90vh, 900px);
 			margin: 18px auto 28px;
 			padding: 0;
 			background: var(--fondo-panel);
@@ -164,58 +152,92 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			box-shadow: 0 12px 28px rgba(17, 27, 33, 0.12);
 			overflow: hidden;
 		}
-
-		.encabezado-chat {
+		.header {
+			position: sticky;
+			top: 0;
+			z-index: 10;
 			display: flex;
-			align-items: center;
 			justify-content: flex-start;
+			align-items: center;
 			gap: 16px;
 			padding: 18px 22px;
 			background: var(--header-chat);
 			color: var(--blanco);
+			border-bottom: 1px solid rgba(255,255,255,0.08);
+			box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
 		}
-
+		.header-info {
+			display: flex;
+			align-items: center;
+			gap: 16px;
+			min-width: 0;
+			flex: 1;
+		}
+		.volver {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			margin-left: auto;
+			padding: 8px 16px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.12);
+			color: var(--blanco);
+			font-size: 0.82rem;
+			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-decoration: none;
+			transition: background 0.2s ease;
+			white-space: nowrap;
+		}
+		.volver:hover {
+			background: rgba(255, 255, 255, 0.18);
+			text-decoration: none;
+		}
 		h1 {
 			margin: 0;
 			font-size: clamp(1.2rem, 2vw, 1.6rem);
 			font-weight: 600;
-			line-height: 1.2;
 		}
-
-		.perfil-foto {
+		.estado-chat {
+			margin-top: 3px;
+			font-size: 0.76rem;
+			color: rgba(255,255,255,0.8);
+		}
+		.avatar {
 			width: 52px;
 			height: 52px;
-			flex: 0 0 auto;
-			object-fit: cover;
-			border: 2px solid rgba(255,255,255,0.5);
+			display: grid;
+			place-items: center;
 			border-radius: 50%;
+			background: rgba(255,255,255,0.2);
+			font-size: 1.25rem;
+			font-weight: bold;
+			object-fit: cover;
+			flex: 0 0 auto;
+			border: 2px solid rgba(255,255,255,0.5);
 		}
-
 		.mensajes {
 			display: flex;
 			flex-direction: column;
 			gap: 10px;
-			min-height: 420px;
+			flex: 1;
+			overflow-y: auto;
 			padding: 20px 18px;
 			background-image: linear-gradient(rgba(255,255,255,0.04), rgba(255,255,255,0.04)), url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23dfe6ea" fill-opacity="0.45"%3E%3Cpath d="M0 60h60V0H0z" fill="none"/%3E%3Ccircle cx="45" cy="15" r="1.5"/%3E%3Ccircle cx="15" cy="45" r="1.5"/%3E%3Ccircle cx="30" cy="30" r="1.5"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
 			background-color: #f0f2f5;
 		}
-
 		.mensaje-wrap {
 			display: flex;
 			justify-content: flex-start;
 			max-width: 80%;
 		}
-
 		.mensaje-wrap.usuario {
 			align-self: flex-end;
 			justify-content: flex-end;
 		}
-
 		.mensaje-wrap.guia {
 			align-self: flex-start;
 		}
-
 		.mensaje-bubble {
 			display: inline-flex;
 			flex-direction: column;
@@ -224,25 +246,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			box-shadow: 0 1px 0.5px rgba(11,20,26,0.13);
 			word-break: break-word;
 		}
-
 		.mensaje-bubble.usuario {
 			background: linear-gradient(180deg, #d9fdd3, #b7f7ab);
 			color: var(--tinta);
 			border-radius: 10px 10px 2px 10px;
 		}
-
 		.mensaje-bubble.guia {
 			background: var(--blanco);
 			color: var(--tinta);
 			border-radius: 10px 10px 10px 2px;
 		}
-
 		.mensaje {
 			margin: 0;
 			font-size: 0.98rem;
 			line-height: 1.45;
 		}
-
+		.mensaje-traduccion {
+			margin: 5px 0 0;
+			font-size: 0.74rem;
+			color: rgba(17, 27, 33, 0.58);
+			line-height: 1.3;
+			font-style: italic;
+			display: none;
+		}
 		.mensaje-meta {
 			display: flex;
 			justify-content: flex-end;
@@ -252,88 +278,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			font-size: 0.68rem;
 			color: rgba(17, 27, 33, 0.55);
 		}
-
 		.mensaje-meta .estado {
 			font-weight: 700;
 			color: var(--verde-oscuro);
 		}
-
-		.campo-chat {
+		.formulario {
+			position: sticky;
+			bottom: 0;
 			display: flex;
 			gap: 10px;
 			padding: 10px 14px 14px;
 			background: #f0f2f5;
 			border-top: 1px solid var(--linea);
+			z-index: 8;
 		}
-
-		.campo-chat input {
-			min-width: 0;
+		.formulario input {
 			flex: 1;
 			padding: 14px 16px;
-			color: var(--tinta);
-			background: var(--blanco);
 			border: 0;
 			border-radius: 999px;
-			font: 1rem 'Segoe UI', sans-serif;
 			outline: 0;
+			font: 1rem 'Segoe UI', sans-serif;
+			background: var(--blanco);
 		}
-
-		.campo-chat button {
+		.formulario button {
 			padding: 0 18px;
-			color: var(--blanco);
-			background: var(--verde);
 			border: 0;
 			border-radius: 999px;
+			background: var(--verde);
+			color: var(--blanco);
 			font: 600 0.9rem 'Segoe UI', sans-serif;
 			cursor: pointer;
 		}
-
-		.campo-chat button:hover { background: #1ebc5b; }
-
-		.volver {
-		display: inline-block;
-		margin-bottom: 28px;
-			color: var(--coral);
-			font-family: 'Trebuchet MS', sans-serif;
-			font-size: 0.9rem;
-			font-weight: bold;
+		.enlace {
+			display: inline-block;
+			padding: 16px 18px 0;
+			color: var(--blanco);
 			text-decoration: none;
-		}
-
-		.volver:hover { text-decoration: underline; }
-
-		@media (max-width: 520px) {
-			.marca { padding: 22px 16px; }
-			.chat { margin-top: 5vh; padding: 24px 20px; }
-			.encabezado-chat { gap: 14px; }
-			.perfil-foto { width: 76px; height: 76px; }
+			font-weight: 600;
 		}
 	</style>
 </head>
 <body>
-	<div class="marca">Latin Paradise / Aula</div>
 	<main class="chat">
-		<a class="volver" href="inicio.php">&larr; Volver a los perfiles</a>
-		<div class="encabezado-chat">
-			<?php if ($fotoValida): ?>
-				<img class="perfil-foto" src="fotos/<?= rawurlencode($foto) ?>" alt="Foto de <?= $nombreSeguro ?>">
-			<?php endif; ?>
-			<div>
-				<h1><?= $nombreSeguro ?></h1>
-				<div class="estado-chat">En línea</div>
+		<div class="header">
+			<div class="header-info">
+				<?php if ($fotoValida): ?>
+					<img class="avatar" src="fotos/<?= rawurlencode($foto) ?>" alt="Foto de <?= $nombreSeguro ?>">
+				<?php else: ?>
+					<div class="avatar" aria-label="Avatar de <?= $nombreSeguro ?>"><?= strtoupper(substr($nombreSeguro, 0, 1) ?: 'G') ?></div>
+				<?php endif; ?>
+				<div>
+					<h1><?= $nombreSeguro ?></h1>
+					<div class="estado-chat">En línea</div>
+				</div>
 			</div>
+			<a class="volver" href="inicio.php">AULA</a>
 		</div>
-		<div class="mensajes" id="mensajes" aria-live="polite"></div>
-		<form class="campo-chat" id="formulario-chat">
-			<input id="mensaje" type="text" placeholder="Escribe tu mensaje..." autocomplete="off" aria-label="Mensaje de chat" required>
+		<div id="mensajes" class="mensajes" aria-live="polite"></div>
+		<form id="formulario-chat" class="formulario">
+			<input id="mensaje" type="text" placeholder="Escribe tu mensaje..." autocomplete="off" required>
 			<button type="submit">Enviar</button>
 		</form>
 	</main>
 	<script>
+		const nombreGuia = <?= json_encode($nombre, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+		const mensajes = document.getElementById('mensajes');
 		const formulario = document.getElementById('formulario-chat');
 		const campoMensaje = document.getElementById('mensaje');
-		const mensajes = document.getElementById('mensajes');
-		const nombreGuia = <?= json_encode($nombre, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
 		const formatearHora = (fechaTexto) => {
 			if (!fechaTexto) return '';
@@ -344,12 +356,93 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			return `${String(hora).padStart(2, '0')}:${String(minuto).padStart(2, '0')}`;
 		};
 
+		const normalizarTexto = (texto) => String(texto || '')
+			.toLowerCase()
+			.replace(/\s+/g, ' ')
+			.trim();
+
+		const esRespuestaTecnicaInvalida = (texto) => {
+			const valor = normalizarTexto(texto);
+			if (!valor) return false;
+			return valor.includes('invalid source language')
+				|| valor.includes('langpair=')
+				|| valor.includes('using 2 letter iso')
+				|| valor.includes('testvalue')
+				|| valor.length > 500;
+		};
+
+		const traducirAlIngles = async (texto) => {
+			const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(texto)
+				+ '&langpair=es|en';
+			const respuesta = await fetch(url);
+			const datos = await respuesta.json();
+			const traduccion = datos?.responseData?.translatedText || datos?.matches?.[0]?.translation || texto;
+			if (typeof traduccion === 'string' && traduccion.toLowerCase().includes('invalid source language')) {
+				return texto;
+			}
+			return traduccion;
+		};
+
+		const cacheTraduccionesEn = new Map();
+		const traduccionesPendientesEn = new Map();
+
+		const claveTraduccionEn = (texto) => `en:${normalizarTexto(texto)}`;
+
+		const obtenerTraduccionAlIngles = async (texto) => {
+			const clave = claveTraduccionEn(texto);
+			if (clave === 'en:') {
+				return '';
+			}
+
+			if (cacheTraduccionesEn.has(clave)) {
+				return cacheTraduccionesEn.get(clave);
+			}
+
+			if (traduccionesPendientesEn.has(clave)) {
+				return traduccionesPendientesEn.get(clave);
+			}
+
+			const promesa = traducirAlIngles(texto)
+				.then((traduccion) => {
+					if (typeof traduccion !== 'string' || esRespuestaTecnicaInvalida(traduccion)) {
+						return texto;
+					}
+					if (normalizarTexto(traduccion) === normalizarTexto(texto)) {
+						return texto;
+					}
+					cacheTraduccionesEn.set(clave, traduccion);
+					return traduccion;
+				})
+				.finally(() => {
+					traduccionesPendientesEn.delete(clave);
+				});
+
+			traduccionesPendientesEn.set(clave, promesa);
+			return promesa;
+		};
+
+		let ultimaClaveMensajes = '';
+
 		const renderMensajes = (lista) => {
+			const mensajesVisibles = (lista || []).filter((item) => {
+				const emisor = normalizarTexto(item.emisor);
+				return emisor === 'usuario' || emisor === normalizarTexto(nombreGuia);
+			});
+
+			const claveActual = JSON.stringify(mensajesVisibles.map((item) => `${item.fecha}|${item.emisor}|${item.mensaje}`));
+			if (claveActual === ultimaClaveMensajes) {
+				return;
+			}
+			ultimaClaveMensajes = claveActual;
+
+			const scrollAnterior = mensajes.scrollTop;
+			const alturaAnterior = mensajes.scrollHeight;
+			const estabaAbajo = mensajes.scrollHeight - mensajes.clientHeight - mensajes.scrollTop < 30;
+
 			mensajes.innerHTML = '';
-			const mensajesVisibles = (lista || []).filter((item) => item.emisor === 'Usuario' || item.emisor === 'Camila (EN)');
 
 			mensajesVisibles.forEach((item) => {
-				const esUsuario = item.emisor === 'Usuario';
+				const esUsuario = normalizarTexto(item.emisor) === 'usuario';
 				const contenedor = document.createElement('div');
 				contenedor.className = `mensaje-wrap ${esUsuario ? 'usuario' : 'guia'}`;
 
@@ -374,9 +467,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				}
 
 				burbuja.appendChild(linea);
+
+				if (!esUsuario) {
+					const traduccion = document.createElement('div');
+					traduccion.className = 'mensaje-traduccion';
+					traduccion.textContent = 'EN: traduciendo...';
+					traduccion.style.display = 'block';
+
+					obtenerTraduccionAlIngles(item.mensaje)
+						.then((textoTraducido) => {
+							if (esRespuestaTecnicaInvalida(textoTraducido) || normalizarTexto(textoTraducido) === normalizarTexto(item.mensaje)) {
+								traduccion.textContent = '';
+								traduccion.style.display = 'none';
+								return;
+							}
+							traduccion.textContent = `EN: ${textoTraducido}`;
+						})
+						.catch(() => {
+							traduccion.textContent = 'EN: traducción no disponible';
+						});
+
+					burbuja.appendChild(traduccion);
+				}
+
 				burbuja.appendChild(meta);
 				contenedor.appendChild(burbuja);
 				mensajes.appendChild(contenedor);
+			});
+
+			requestAnimationFrame(() => {
+				if (estabaAbajo) {
+					mensajes.scrollTop = mensajes.scrollHeight;
+				} else {
+					mensajes.scrollTop = scrollAnterior + (mensajes.scrollHeight - alturaAnterior);
+				}
 			});
 		};
 
@@ -384,9 +508,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			try {
 				const respuesta = await fetch(`${window.location.pathname}?accion=leer&nombre=${encodeURIComponent(nombreGuia)}`);
 				const datos = await respuesta.json();
-				if (!respuesta.ok) {
-					throw new Error('No se pudieron cargar los mensajes.');
-				}
+				if (!respuesta.ok) throw new Error('No se pudieron cargar los mensajes.');
 				renderMensajes(datos.mensajes || []);
 			} catch (error) {
 				console.error(error);
@@ -403,18 +525,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				const respuesta = await fetch(window.location.href, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-					body: new URLSearchParams({ mensaje: texto }),
+					body: new URLSearchParams({ mensaje: texto, emisor: 'usuario' }),
 				});
 				const datos = await respuesta.json();
 				if (!respuesta.ok) throw new Error(datos.error || 'No se pudo enviar el mensaje.');
 				await cargarMensajes();
 			} catch (error) {
-				const mensajeError = document.createElement('p');
-				mensajeError.className = 'mensaje guia';
-				mensajeError.textContent = error.message || 'No se pudo guardar el mensaje. Intentalo de nuevo.';
-				mensajes.appendChild(mensajeError);
+				const linea = document.createElement('p');
+				linea.className = 'mensaje guia';
+				linea.textContent = error.message || 'No se pudo enviar el mensaje.';
+				mensajes.appendChild(linea);
 			}
-
 			campoMensaje.focus();
 		});
 

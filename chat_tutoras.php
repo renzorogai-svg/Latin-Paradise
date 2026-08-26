@@ -1,33 +1,28 @@
 <?php
 /*
- *  19/08/2026    desde mi PC
- * Chat con Camila
- * 
- * Este script permite la interacción en tiempo real con la usuaria Camila.
- * Los mensajes se almacenan en un archivo de texto específico para cada usuario.
- * 
- * Requisitos:
- * - PHP 7.0 o superior
- * - Acceso de escritura al directorio 'chats'
- * 
- * Funcionalidades:
- * - Leer mensajes existentes desde el archivo de chat.
- * - Enviar nuevos mensajes y guardarlos en el archivo.
- * - Traducción automática de mensajes al español utilizando la API de MyMemory.
- *
-*/
+ *  26/08/2026    desde mi PC
+ * Chat dinámico para instructoras
+ */
 date_default_timezone_set('America/Caracas');
 
-$nombre = trim((string) ($_GET['nombre'] ?? 'Camila'));
+$nombre = trim((string) ($_REQUEST['nombre'] ?? $_GET['nombre'] ?? 'Camila'));
 $nombre = $nombre !== '' ? $nombre : 'Camila';
 $nombreSeguro = htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8');
+
+$foto = basename((string) ($_GET['foto'] ?? ''));
+$extensionesPermitidas = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+$extension = strtolower(pathinfo($foto, PATHINFO_EXTENSION));
+$rutaFoto = __DIR__ . DIRECTORY_SEPARATOR . 'fotos' . DIRECTORY_SEPARATOR . $foto;
+$fotoValida = $foto !== ''
+	&& in_array($extension, $extensionesPermitidas, true)
+	&& is_file($rutaFoto);
 
 $nombreArchivo = strtolower(strtr($nombre, [
 	'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n',
 	'Á' => 'a', 'É' => 'e', 'Í' => 'i', 'Ó' => 'o', 'Ú' => 'u', 'Ü' => 'u', 'Ñ' => 'n',
 ]));
 $nombreArchivo = trim((string) preg_replace('/[^a-z0-9]+/', '_', $nombreArchivo), '_');
-$nombreArchivo = $nombreArchivo !== '' ? $nombreArchivo : 'camila';
+$nombreArchivo = $nombreArchivo !== '' ? $nombreArchivo : 'instructora';
 $rutaConversacion = __DIR__ . DIRECTORY_SEPARATOR . 'chats' . DIRECTORY_SEPARATOR . 'chat_' . $nombreArchivo . '.txt';
 
 function leerConversacion(string $ruta): array
@@ -69,7 +64,22 @@ if (isset($_GET['accion']) && $_GET['accion'] === 'leer') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+	if (($_POST['accion'] ?? '') === 'borrar') {
+		if (file_put_contents($rutaConversacion, '', LOCK_EX) === false) {
+			http_response_code(500);
+			header('Content-Type: application/json; charset=UTF-8');
+			echo json_encode(['error' => 'No se pudo borrar la conversacion.']);
+			exit;
+		}
+
+		header('Content-Type: application/json; charset=UTF-8');
+		echo json_encode(['ok' => true]);
+		exit;
+	}
+
 	$mensaje = trim((string) ($_POST['mensaje'] ?? ''));
+	$emisor = trim((string) ($_POST['emisor'] ?? 'usuario'));
+
 	if ($mensaje === '') {
 		http_response_code(422);
 		header('Content-Type: application/json; charset=UTF-8');
@@ -78,12 +88,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	}
 
 	$fecha = date('Y-m-d H:i:s');
-	$registro = "[$fecha] {$nombre}: $mensaje\n";
-	$mensajeEnIngles = trim((string) ($_POST['mensaje_en'] ?? ''));
-	if ($mensajeEnIngles !== '') {
-		$registro .= "[$fecha] {$nombre} (EN): $mensajeEnIngles\n";
+
+	if (strtolower($emisor) === 'guia') {
+		$mensajeEnIngles = trim((string) ($_POST['mensaje_en'] ?? ''));
+		$registro = "[$fecha] {$nombre}: $mensaje\n";
+		if ($mensajeEnIngles !== '') {
+			$registro .= "[$fecha] {$nombre} (EN): $mensajeEnIngles\n";
+		}
+
+		if (file_put_contents($rutaConversacion, $registro, FILE_APPEND | LOCK_EX) === false) {
+			http_response_code(500);
+			header('Content-Type: application/json; charset=UTF-8');
+			echo json_encode(['error' => 'No se pudo guardar la conversacion.']);
+			exit;
+		}
+
+		header('Content-Type: application/json; charset=UTF-8');
+		echo json_encode(['respuesta' => $mensajeEnIngles !== '' ? $mensajeEnIngles : $mensaje, 'tipo' => 'guia']);
+		exit;
 	}
 
+	$registro = "[$fecha] Usuario: $mensaje\n";
 	if (file_put_contents($rutaConversacion, $registro, FILE_APPEND | LOCK_EX) === false) {
 		http_response_code(500);
 		header('Content-Type: application/json; charset=UTF-8');
@@ -92,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	}
 
 	header('Content-Type: application/json; charset=UTF-8');
-	echo json_encode(['ok' => true]);
+	echo json_encode(['ok' => true, 'tipo' => 'usuario']);
 	exit;
 }
 ?>
@@ -122,7 +147,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			color: var(--tinta);
 		}
 		.chat {
+			display: flex;
+			flex-direction: column;
 			max-width: 820px;
+			height: min(90vh, 900px);
 			margin: 18px auto 28px;
 			padding: 0;
 			background: var(--fondo-panel);
@@ -132,6 +160,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			overflow: hidden;
 		}
 		.header {
+			position: sticky;
+			top: 0;
+			z-index: 10;
 			display: flex;
 			justify-content: flex-start;
 			align-items: center;
@@ -139,6 +170,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			padding: 18px 22px;
 			background: var(--header-chat);
 			color: var(--blanco);
+			border-bottom: 1px solid rgba(255,255,255,0.08);
+			box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+		}
+		.header-info {
+			display: flex;
+			align-items: center;
+			gap: 16px;
+			min-width: 0;
+			flex: 1;
+		}
+		.volver {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			margin-left: auto;
+			padding: 8px 16px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.12);
+			color: var(--blanco);
+			font-size: 0.82rem;
+			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-decoration: none;
+			transition: background 0.2s ease;
+			white-space: nowrap;
+		}
+		.volver:hover {
+			background: rgba(255, 255, 255, 0.18);
+			text-decoration: none;
+		}
+		.borrar {
+			margin-left: auto;
+			padding: 8px 14px;
+			border: 1px solid rgba(255, 255, 255, 0.45);
+			border-radius: 999px;
+			background: transparent;
+			color: var(--blanco);
+			font: 700 0.82rem 'Segoe UI', sans-serif;
+			cursor: pointer;
+			white-space: nowrap;
+		}
+		.borrar:hover {
+			background: rgba(255, 255, 255, 0.14);
 		}
 		h1 {
 			margin: 0;
@@ -159,12 +233,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			background: rgba(255,255,255,0.2);
 			font-size: 1.25rem;
 			font-weight: bold;
+			object-fit: cover;
+			flex: 0 0 auto;
+			border: 2px solid rgba(255,255,255,0.5);
 		}
 		.mensajes {
 			display: flex;
 			flex-direction: column;
 			gap: 10px;
-			min-height: 420px;
+			flex: 1;
+			overflow-y: auto;
 			padding: 20px 18px;
 			background-image: linear-gradient(rgba(255,255,255,0.04), rgba(255,255,255,0.04)), url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23dfe6ea" fill-opacity="0.45"%3E%3Cpath d="M0 60h60V0H0z" fill="none"/%3E%3Ccircle cx="45" cy="15" r="1.5"/%3E%3Ccircle cx="15" cy="45" r="1.5"/%3E%3Ccircle cx="30" cy="30" r="1.5"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
 			background-color: #f0f2f5;
@@ -226,11 +304,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			color: var(--verde-oscuro);
 		}
 		.formulario {
+			position: sticky;
+			bottom: 0;
 			display: flex;
 			gap: 10px;
 			padding: 10px 14px 14px;
 			background: #f0f2f5;
 			border-top: 1px solid var(--linea);
+			z-index: 8;
 		}
 		.formulario input {
 			flex: 1;
@@ -250,27 +331,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			font: 600 0.9rem 'Segoe UI', sans-serif;
 			cursor: pointer;
 		}
-		.enlace {
-			display: inline-block;
-			padding: 16px 18px 0;
-			color: var(--blanco);
-			text-decoration: none;
-			font-weight: 600;
-		}
 	</style>
 </head>
 <body>
 	<main class="chat">
 		<div class="header">
-			<div class="avatar">C</div>
-			<div>
-				<h1>Chat con usuario</h1>
-				<div class="estado-chat">En línea</div>
+			<div class="header-info">
+				<?php if ($fotoValida): ?>
+					<img class="avatar" src="fotos/<?= rawurlencode($foto) ?>" alt="Foto del usuario">
+				<?php else: ?>
+					<div class="avatar" aria-label="Avatar del usuario">U</div>
+				<?php endif; ?>
+				<div>
+					<h1>Usuario</h1>
+					<div class="estado-chat">En línea</div>
+				</div>
 			</div>
+			<button id="borrar-conversacion" class="borrar" type="button">Borrar</button>
 		</div>
 		<div id="mensajes" class="mensajes" aria-live="polite"></div>
 		<form id="formulario-chat" class="formulario">
-			<input id="mensaje" type="text" placeholder="Escribe un mensaje para el usuario..." autocomplete="off" required>
+			<input id="mensaje" type="text" placeholder="Escribe tu mensaje..." autocomplete="off" required>
 			<button type="submit">Enviar</button>
 		</form>
 	</main>
@@ -279,6 +360,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		const mensajes = document.getElementById('mensajes');
 		const formulario = document.getElementById('formulario-chat');
 		const campoMensaje = document.getElementById('mensaje');
+		const botonBorrar = document.getElementById('borrar-conversacion');
 		const cacheTraduccionesEs = new Map();
 		const traduccionesPendientesEs = new Map();
 
@@ -291,12 +373,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			return `${String(hora).padStart(2, '0')}:${String(minuto).padStart(2, '0')}`;
 		};
 
-		const traducirAlIngles = async (texto) => {
-			const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(texto)
-				+ '&langpair=es|en';
-			const respuesta = await fetch(url);
-			const datos = await respuesta.json();
-			return datos?.responseData?.translatedText || datos?.matches?.[0]?.translation || texto;
+		const normalizarTexto = (texto) => String(texto || '')
+			.toLowerCase()
+			.replace(/\s+/g, ' ')
+			.trim();
+
+		const esRespuestaTecnicaInvalida = (texto) => {
+			const valor = normalizarTexto(texto);
+			if (!valor) return false;
+			return valor.includes('invalid source language')
+				|| valor.includes('langpair=')
+				|| valor.includes('using 2 letter iso')
+				|| valor.includes('testvalue')
+				|| valor.length > 500;
 		};
 
 		const traducirAlEspanol = async (texto) => {
@@ -309,21 +398,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				return texto;
 			}
 			return traduccion;
-		};
-
-		const normalizarTexto = (texto) => {
-			return String(texto || '')
-				.toLowerCase()
-				.replace(/\s+/g, ' ')
-				.trim();
-		};
-
-		const esRespuestaTecnicaInvalida = (texto) => {
-			const valor = normalizarTexto(texto);
-			if (!valor) return false;
-			return valor.includes('invalid source language')
-				|| valor.includes('langpair=')
-				|| valor.includes('using 2 letter iso');
 		};
 
 		const claveTraduccionEs = (texto) => `es_v2:${normalizarTexto(texto)}`;
@@ -340,36 +414,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			try {
 				window.sessionStorage.setItem(clave, valor);
 			} catch (error) {
-				// If sessionStorage is not available, memory cache still works.
+				return;
 			}
 		};
 
 		const obtenerTraduccionAlEspanol = async (texto) => {
 			const clave = claveTraduccionEs(texto);
-			if (clave === 'es_v2:') {
-				return '';
-			}
-
-			if (cacheTraduccionesEs.has(clave)) {
-				return cacheTraduccionesEs.get(clave);
-			}
+			if (clave === 'es_v2:') return '';
+			if (cacheTraduccionesEs.has(clave)) return cacheTraduccionesEs.get(clave);
 
 			const valorSesion = leerCacheSesion(clave);
 			if (valorSesion !== null) {
-				if (esRespuestaTecnicaInvalida(valorSesion)) {
-					return texto;
-				}
+				if (esRespuestaTecnicaInvalida(valorSesion)) return texto;
 				cacheTraduccionesEs.set(clave, valorSesion);
 				return valorSesion;
 			}
 
-			if (traduccionesPendientesEs.has(clave)) {
-				return traduccionesPendientesEs.get(clave);
-			}
+			if (traduccionesPendientesEs.has(clave)) return traduccionesPendientesEs.get(clave);
 
 			const promesa = traducirAlEspanol(texto)
 				.then((traduccion) => {
-					if (esRespuestaTecnicaInvalida(traduccion)) {
+					if (typeof traduccion !== 'string' || esRespuestaTecnicaInvalida(traduccion)) {
+						return texto;
+					}
+					if (normalizarTexto(traduccion) === normalizarTexto(texto)) {
 						return texto;
 					}
 					cacheTraduccionesEs.set(clave, traduccion);
@@ -384,9 +452,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			return promesa;
 		};
 
+		let ultimaClaveMensajes = '';
+
 		const renderMensajes = (lista) => {
+			const mensajesVisibles = (lista || []).filter((item) => item.emisor === 'Usuario' || item.emisor === nombreGuia);
+			const claveActual = JSON.stringify(mensajesVisibles.map((item) => `${item.fecha}|${item.emisor}|${item.mensaje}`));
+			if (claveActual === ultimaClaveMensajes) {
+				return;
+			}
+			ultimaClaveMensajes = claveActual;
+
+			const scrollAnterior = mensajes.scrollTop;
+			const alturaAnterior = mensajes.scrollHeight;
+			const estabaAbajo = mensajes.scrollHeight - mensajes.clientHeight - mensajes.scrollTop < 30;
+
 			mensajes.innerHTML = '';
-			const mensajesVisibles = (lista || []).filter((item) => item.emisor === 'Usuario' || item.emisor === 'Camila');
 
 			mensajesVisibles.forEach((item) => {
 				const esUsuario = item.emisor === 'Usuario';
@@ -399,34 +479,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				const linea = document.createElement('p');
 				linea.className = 'mensaje';
 				linea.textContent = item.mensaje;
-
-				const traduccion = document.createElement('div');
-				traduccion.className = 'mensaje-traduccion';
-				traduccion.textContent = 'ES: traduciendo...';
-
-				if (esUsuario) {
-					obtenerTraduccionAlEspanol(item.mensaje)
-						.then((textoTraducido) => {
-							if (esRespuestaTecnicaInvalida(textoTraducido)) {
-								traduccion.textContent = '';
-								traduccion.style.display = 'none';
-								return;
-							}
-
-							if (normalizarTexto(textoTraducido) === normalizarTexto(item.mensaje)) {
-								traduccion.textContent = '';
-								traduccion.style.display = 'none';
-								return;
-							}
-
-							traduccion.textContent = `ES: ${textoTraducido}`;
-							traduccion.style.display = 'block';
-						})
-						.catch(() => {
-							traduccion.textContent = 'ES: traduccion no disponible';
-							traduccion.style.display = 'block';
-						});
-				}
 
 				const meta = document.createElement('div');
 				meta.className = 'mensaje-meta';
@@ -442,18 +494,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				}
 
 				burbuja.appendChild(linea);
+
 				if (esUsuario) {
+					const traduccion = document.createElement('div');
+					traduccion.className = 'mensaje-traduccion';
+					traduccion.textContent = 'ES: traduciendo...';
+					traduccion.style.display = 'block';
+
+					obtenerTraduccionAlEspanol(item.mensaje)
+						.then((textoTraducido) => {
+							if (esRespuestaTecnicaInvalida(textoTraducido) || normalizarTexto(textoTraducido) === normalizarTexto(item.mensaje)) {
+								traduccion.textContent = '';
+								traduccion.style.display = 'none';
+								return;
+							}
+							traduccion.textContent = `ES: ${textoTraducido}`;
+						})
+						.catch(() => {
+							traduccion.textContent = 'ES: traduccion no disponible';
+						});
+
 					burbuja.appendChild(traduccion);
 				}
+
 				burbuja.appendChild(meta);
 				contenedor.appendChild(burbuja);
 				mensajes.appendChild(contenedor);
+			});
+
+			requestAnimationFrame(() => {
+				if (estabaAbajo) {
+					mensajes.scrollTop = mensajes.scrollHeight;
+				} else {
+					mensajes.scrollTop = scrollAnterior + (mensajes.scrollHeight - alturaAnterior);
+				}
 			});
 		};
 
 		const cargarMensajes = async () => {
 			try {
-				const respuesta = await fetch(`chat.php?nombre=${encodeURIComponent(nombreGuia)}&accion=leer`);
+				const respuesta = await fetch(`${window.location.pathname}?accion=leer&nombre=${encodeURIComponent(nombreGuia)}`);
 				const datos = await respuesta.json();
 				if (!respuesta.ok) throw new Error('No se pudieron cargar los mensajes.');
 				renderMensajes(datos.mensajes || []);
@@ -462,6 +542,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			}
 		};
 
+		botonBorrar.addEventListener('click', async () => {
+			if (!window.confirm('¿Deseas borrar todo el historial de esta conversacion?')) return;
+
+			botonBorrar.disabled = true;
+			try {
+				const respuesta = await fetch(window.location.href, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+					body: new URLSearchParams({ accion: 'borrar', nombre: nombreGuia }),
+				});
+				const datos = await respuesta.json();
+				if (!respuesta.ok) throw new Error(datos.error || 'No se pudo borrar la conversacion.');
+
+				ultimaClaveMensajes = '';
+				cacheTraduccionesEs.clear();
+				renderMensajes([]);
+			} catch (error) {
+				window.alert(error.message || 'No se pudo borrar la conversacion.');
+			} finally {
+				botonBorrar.disabled = false;
+			}
+		});
+
 		formulario.addEventListener('submit', async (evento) => {
 			evento.preventDefault();
 			const texto = campoMensaje.value.trim();
@@ -469,11 +572,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 			campoMensaje.value = '';
 			try {
-				const mensajeEnIngles = await traducirAlIngles(texto);
-				const respuesta = await fetch('chat.php?nombre=' + encodeURIComponent(nombreGuia), {
+				const respuesta = await fetch(window.location.href, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-					body: new URLSearchParams({ mensaje: texto, emisor: 'guia', nombre: nombreGuia, mensaje_en: mensajeEnIngles })
+					body: new URLSearchParams({ mensaje: texto, emisor: 'guia', nombre: nombreGuia }),
 				});
 				const datos = await respuesta.json();
 				if (!respuesta.ok) throw new Error(datos.error || 'No se pudo enviar el mensaje.');
@@ -484,6 +586,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				linea.textContent = error.message || 'No se pudo enviar el mensaje.';
 				mensajes.appendChild(linea);
 			}
+			campoMensaje.focus();
 		});
 
 		cargarMensajes();
