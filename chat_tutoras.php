@@ -1,6 +1,6 @@
 <?php
 /*
- *  26/08/2026    desde mi PC
+ *  27/08/2026    desde mi LapTop
  * Chat dinámico para instructoras
  */
 date_default_timezone_set('America/Caracas');
@@ -453,6 +453,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		};
 
 		let ultimaClaveMensajes = '';
+		let cantidadMensajesAnterior = 0;
 
 		const renderMensajes = (lista) => {
 			const mensajesVisibles = (lista || []).filter((item) => item.emisor === 'Usuario' || item.emisor === nombreGuia);
@@ -461,6 +462,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				return;
 			}
 			ultimaClaveMensajes = claveActual;
+			const hayMensajeNuevo = mensajesVisibles.length > cantidadMensajesAnterior;
+			cantidadMensajesAnterior = mensajesVisibles.length;
 
 			const scrollAnterior = mensajes.scrollTop;
 			const alturaAnterior = mensajes.scrollHeight;
@@ -523,7 +526,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			});
 
 			requestAnimationFrame(() => {
-				if (estabaAbajo) {
+				if (hayMensajeNuevo || estabaAbajo) {
 					mensajes.scrollTop = mensajes.scrollHeight;
 				} else {
 					mensajes.scrollTop = scrollAnterior + (mensajes.scrollHeight - alturaAnterior);

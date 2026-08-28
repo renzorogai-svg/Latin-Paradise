@@ -1,6 +1,6 @@
 <?php
 /*
- *  26/08/2026    desde mi PC
+ *  27/08/2026    desde mi LapTop
  * 
  */
 date_default_timezone_set('America/Caracas');
@@ -108,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	header('Content-Type: application/json; charset=UTF-8');
 	echo json_encode([
 		'ok' => true,
-		'mensajeTraducido' => $mensajeTraducido,
+		'mensaje' => $mensaje,
 		'tipo' => 'usuario',
 	]);
 	exit;
@@ -422,6 +422,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		};
 
 		let ultimaClaveMensajes = '';
+		let cantidadMensajesAnterior = 0;
 
 		const renderMensajes = (lista) => {
 			const mensajesVisibles = (lista || []).filter((item) => {
@@ -434,6 +435,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				return;
 			}
 			ultimaClaveMensajes = claveActual;
+			const hayMensajeNuevo = mensajesVisibles.length > cantidadMensajesAnterior;
+			cantidadMensajesAnterior = mensajesVisibles.length;
 
 			const scrollAnterior = mensajes.scrollTop;
 			const alturaAnterior = mensajes.scrollHeight;
@@ -496,7 +499,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			});
 
 			requestAnimationFrame(() => {
-				if (estabaAbajo) {
+				if (hayMensajeNuevo || estabaAbajo) {
 					mensajes.scrollTop = mensajes.scrollHeight;
 				} else {
 					mensajes.scrollTop = scrollAnterior + (mensajes.scrollHeight - alturaAnterior);
@@ -506,7 +509,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 		const cargarMensajes = async () => {
 			try {
-				const respuesta = await fetch(`${window.location.pathname}?accion=leer&nombre=${encodeURIComponent(nombreGuia)}`);
+				const respuesta = await fetch(`${window.location.pathname}?accion=leer&nombre=${encodeURIComponent(nombreGuia)}&_=${Date.now()}`, {
+					cache: 'no-store',
+				});
 				const datos = await respuesta.json();
 				if (!respuesta.ok) throw new Error('No se pudieron cargar los mensajes.');
 				renderMensajes(datos.mensajes || []);
@@ -524,6 +529,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			try {
 				const respuesta = await fetch(window.location.href, {
 					method: 'POST',
+					cache: 'no-store',
 					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 					body: new URLSearchParams({ mensaje: texto, emisor: 'usuario' }),
 				});
